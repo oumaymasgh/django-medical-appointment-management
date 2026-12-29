@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Liste des médecins</title>
+</head>
+<body>
+
+    <h1>Liste des médecins</h1>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>Prénom</th>
+                <th>Username</th>
+                <th>Téléphone</th>
+                <th>Spécialités</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for doctor in medecins %}
+            <tr>
+                <td>{{ doctor.last_name }}</td>
+                <td>{{ doctor.first_name }}</td>
+                <td>{{ doctor.username }}</td>
+                <td>{{ doctor.phone }}</td>
+
+                <td>
+                    {% for specialty in doctor.specialties.all %}
+                        {{ specialty.name }}{% if not forloop.last %}, {% endif %}
+                    {% empty %}
+                        Aucune spécialité
+                    {% endfor %}
+                </td>
+
+                <td>
+                    <a href="{% url 'detail_medecin' doctor.id %}">
+                        Voir les détails
+                    </a>
+                </td>
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td colspan="6">Aucun médecin disponible.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</body>
+</html>
