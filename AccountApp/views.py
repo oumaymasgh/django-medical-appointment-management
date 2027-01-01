@@ -1,7 +1,12 @@
+from django import forms
 from django.shortcuts import render, get_object_or_404
 from .models import Doctor, Patient
 from django.http import HttpResponse
 from django.views.generic import DetailView, ListView
+from django.urls import reverse_lazy
+from django.views.generic import UpdateView
+
+from .forms import DoctorUpdateForm
 # def ListMedecin(request):
 
 #     # 1. Récupérer tous les médecins
@@ -24,7 +29,7 @@ def bonjour(request, classe):
     """
 
     # Construction dynamique du message
-    message = f"Bonjour {classe}"
+    message = f"Hello {classe}"
 
     # HttpResponse retourne directement une réponse HTTP au navigateur
     return HttpResponse(message)
@@ -74,7 +79,7 @@ def DetailMedecin(request, doctor_id):
     )
 
     # Préparer les données destinées au template.
-    context = {"nour": doctor, "rdvs": rdvs, "patients": patients}
+    context = {"ouma": doctor, "rdvs": rdvs, "patients": patients}
 
     return render(request, "AccountApp/detail_medecin.html", context)
 
@@ -113,13 +118,13 @@ class ListPatient(ListView):
     model = Patient
 
     # Template utilisé pour afficher les patients
-    template_name = "AccountApp/list_patients.html"
+  #  template_name = "AccountApp/list_patients.html"
 
     # Nom de la variable utilisée dans le template
-    context_object_name = "patients"
+   # context_object_name = "patients"
 
     # Trier les patients par nom
-    ordering = ["last_name"]
+   # ordering = ["last_name"]
 
 
 class ListPatientClassic(ListView):
@@ -143,7 +148,7 @@ class DetailMedecinn(DetailView):
     template_name = "AccountApp/detail_medecin.html"
 
     # Nom de la variable utilisee dans le fichier HTML
-    context_object_name = "nour"
+    context_object_name = "ouma"
 
     # Le paramètre de l'URL s'appelle doctor_id au lieu de pk
     pk_url_kwarg = "doctor_id"
@@ -168,3 +173,66 @@ class DetailMedecinn(DetailView):
 
         # Retourner toutes les données destinées au template
         return context
+
+
+
+def AjouterMedecin(request):
+
+    if request.method == "POST":
+        form = DoctorForm(request.POST)
+
+        if form.is_valid():
+            # Récupérer les données validées
+            x = form.cleaned_data["username"]
+            first_name = form.cleaned_data["first_name"]
+            last_name = form.cleaned_data["last_name"]
+
+            # Créer le médecin
+            medecin = Doctor(
+                username=x,
+                first_name=first_name,
+                last_name=last_name,
+                email=form.cleaned_data["email"],
+                license_number=form.cleaned_data["license_number"],
+                phone=form.cleaned_data["phone"],
+            )
+
+            # Enregistrer le mot de passe de manière sécurisée
+            medecin.set_password(form.cleaned_data["password"])
+
+            medecin.save()
+
+            # Enregistrer les spécialités
+            medecin.specialties.set(form.cleaned_data["specialties"])
+
+            return redirect("liste_medecins")
+
+    else: #si le formulaire est invalide
+        form = DoctorForm()
+
+    return render(request, "AccountApp/ajouter_medecin.html", {"form": form})   #dans l'examen
+
+
+class ModifierMedecin(UpdateView):
+    """
+    Permet de modifier les informations d'un médecin.
+    """
+
+    # Modèle à modifier
+    model = Doctor
+
+    # Formulaire utilisé
+    form_class = DoctorUpdateForm
+
+    # Template HTML
+    template_name = "AccountApp/modifier_medecin.html"
+
+    # Nom de la variable utilisée dans le template
+    context_object_name = "medecin"
+
+    # Le paramètre de l'URL s'appelle doctor_id
+    pk_url_kwarg = "doctor_id"
+
+    # Redirection après la modification
+    success_url = reverse_lazy("liste_medecins")
+

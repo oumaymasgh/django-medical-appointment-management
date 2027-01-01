@@ -1,14 +1,11 @@
-from django.shortcuts import render, get_object_or_404
-
-# Create your views here.
 from django.http import Http404
-
-from .models import Appointment, Status
-
-
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse, reverse_lazy
+from django.views.decorators.http import require_POST
+from django.views.generic import UpdateView,DeleteView,ListView,DetailView,CreateView
+from .forms import AppointmentForm
 from AccountApp.models import Patient
-from django.views.generic import UpdateView
-from django.urls import reverse
+from .models import Appointment, Status
 
 
 def ListeRdvParStatut(request, status):
@@ -31,8 +28,7 @@ def ListeRdvParStatut(request, status):
     # Récupérer la valeur réelle du statut.
     statut_db = correspondance_statuts[status]
 
-    # Récupérer les rendez-vous correspondant à ce statut.
-    # select_related permet de charger le médecin et le patient
+    # select_related charge le médecin et le patient
     # associés à chaque rendez-vous.
     rdvs = (
         Appointment.objects.filter(status=statut_db)
@@ -50,24 +46,19 @@ def ListeRdvParStatut(request, status):
 
 def DetailRdv(request, patient_id, rdv_id):
     """
-    Affiche les informations détaillées d'un rendez-vous
+    Affiche les détails d'un rendez-vous
     appartenant au patient indiqué dans l'URL.
     """
 
-    # Rechercher le rendez-vous en vérifiant simultanément :
-    # - son identifiant ;
-    # - l'identifiant du patient auquel il appartient.
-    #
-    # Cela évite d'afficher le rendez-vous d'un autre patient.
+    # Vérifier l'identifiant du rendez-vous et celui du patient
+    # évite d'afficher le rendez-vous d'un autre patient.
     rdv = get_object_or_404(
         Appointment.objects.select_related("doctor", "patient"),
         id=rdv_id,
         patient_id=patient_id,
     )
 
-    context = {"rdv": rdv}
-
-    return render(request, "AppointmentApp/detail_rdv_patient.html", context)
+    return render(request, "AppointmentApp/detail_rdv_patient.html", {"rdv": rdv})
 
 
 def MesRdv(request, patient_id):
@@ -75,13 +66,10 @@ def MesRdv(request, patient_id):
     Affiche tous les rendez-vous du patient sélectionné.
     """
 
-    # Récupérer le patient correspondant à l'identifiant reçu.
     # Si le patient n'existe pas, retourner une erreur 404.
     patient = get_object_or_404(Patient, id=patient_id)
 
-    # Récupérer les rendez-vous de ce patient.
-    # select_related permet de récupérer également le médecin associé.
-    # order_by trie les rendez-vous chronologiquement.
+    # Récupérer les rendez-vous du patient, triés par date.
     rdvs = (
         Appointment.objects.filter(patient=patient)
         .select_related("doctor")
@@ -93,45 +81,25 @@ def MesRdv(request, patient_id):
     return render(request, "AppointmentApp/mes_rdv.html", context)
 
 
-from django.views.generic import UpdateView
-from django.urls import reverse
-from django.shortcuts import get_object_or_404
-
-from AccountApp.models import Patient
-from .models import Appointment, Status
-
-
 class UpdateRdv(UpdateView):
     """
     Permet de modifier un rendez-vous avec UpdateView.
     """
 
     model = Appointment
-
-    # Template contenant le formulaire de modification
     template_name = "AppointmentApp/update_rdv.html"
-
-    # Nom de la variable représentant le rendez-vous dans le template
     context_object_name = "rdv"
-
-    # Identifiant du rendez-vous transmis dans l'URL
     pk_url_kwarg = "rdv_id"
 
-    # Seuls ces deux champs peuvent être modifiés par le patient.
     # Le statut n'est volontairement pas inclus.
     fields = ["appointment_date", "reason"]
 
     def get_queryset(self):
         """
-        Limiter la modification aux rendez-vous du patient indiqué
-        dans l'URL et dont le statut est PENDING.
+        Limiter la modification aux rendez-vous en attente
+        du patient indiqué dans l'URL.
         """
-
-        # Vérifier d'abord que le patient existe.
         patient = get_object_or_404(Patient, id=self.kwargs["patient_id"])
-
-        # Retourner uniquement les rendez-vous en attente
-        # appartenant au patient concerné.
         return Appointment.objects.filter(patient=patient, status=Status.PENDING)
 
     def get_success_url(self):
@@ -139,5 +107,43 @@ class UpdateRdv(UpdateView):
         Après la modification, retourner à la liste
         des rendez-vous du patient.
         """
-
         return reverse("mes_rdv", kwargs={"patient_id": self.kwargs["patient_id"]})
+
+class DeleteRdv(DeleteView):
+    model= Appointment
+    template_name = "AppointmentApp/delete_rdv.html"
+    context_object_name = "rdv"
+    pk_url_kwarg = "rdv_id"
+    success_url = reverse_lazy("liste_patients")
+    def get_queryset(self):
+        return Appointment.objects.filter(patient_id=self.kwargs["patient_id"])
+class ListeRdv(ListView):
+    model = Appointment
+    template_name = "AppointmentApp/list_rdv.html"
+    context_object_name = "rdvs"
+    def get_queryset(self):
+        return Appointment.objects.select_related("doctor", "patient").order_by("appointment_date")
+class DetailRdvGenerique(DetailView):
+    model = Appointment
+    template_name = "AppointmentApp/detail_rdv.html"
+    context_object_name = "rdv"
+class PrendreRdv(CreateView):
+    model = Appointment
+    template_name = "AppointmentApp/prendre_rdv.html"
+    form_class = AppointmentForm
+    def form_valid(self,form):
+        form.instance.patient = get_object_or_404(Patient, id=self.kwargs["patient_id"])
+        form.instance.status = Status.PENDING
+        return super().form_valid(form)
+    def get_success_url(self):
+        return reverse("mes_rdv", kwargs={"patient_id": self.kwargs["patient_id"]})
+
+@require_POST
+def AnnulerRdv(request, patient_id, rdv_id):
+    """
+    Annule un rendez-vous du patient (requête POST uniquement).
+    """
+    rdv = get_object_or_404(Appointment, id=rdv_id, patient_id=patient_id)
+    rdv.status = Status.CANCELLED
+    rdv.save(update_fields=["status", "updated_at"])
+    return redirect("mes_rdv", patient_id=patient_id)

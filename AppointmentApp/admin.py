@@ -9,7 +9,7 @@ from .models import Appointment, Status
 
 class AppointmentInline(admin.StackedInline):
     model = Appointment
-    extra = 0
+    extra = 0 #c'est quoi le role de extra? permet de ne pas afficher de formulaires vides supplémentaires
     show_change_link = True
 
 

@@ -18,4 +18,13 @@ urlpatterns = [
         views.UpdateRdv.as_view(),
         name="update_rdv",
     ),
+    path("<int:patient_id>/<int:rdv_id>/annuler/", views.AnnulerRdv, name="annuler_rdv"),
+    path(
+    "patient/<int:patient_id>/<int:rdv_id>/supprimer/",
+    views.DeleteRdv.as_view(),
+    name="delete_rdv",
+),
+    path("list/",views.ListeRdv.as_view(), name="liste_rdv"),
+    path("detail/<int:pk>/", views.DetailRdvGenerique.as_view(), name="detail_rdv"),
+    path("<int:patient_id>/nouveau/", views.PrendreRdv.as_view(), name="prendre_rdv"),
 ]

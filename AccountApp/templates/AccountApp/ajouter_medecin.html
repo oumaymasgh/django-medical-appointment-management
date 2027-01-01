@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ajouter un médecin</title>
+</head>
+
+<body>
+
+    <h1>Ajouter un médecin</h1>
+<!-- permet d'envoyer les données à Django. -->
+    <form method="POST">
+<!-- protege le formulaire contre les attaques CSRF  -->
+        {% csrf_token %}
+<!--  Django affiche automatiquement les champs du formulaire -->
+        {{ form.as_p }}
+
+        <button type="submit">
+            Ajouter le médecin
+        </button>
+
+    </form>
+
+</body>
+</html>

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,21 +8,21 @@
 <body>
 
     <h1>
-        Dr {{ x.first_name }} {{ x.last_name }}
+        Dr {{ ouma.first_name }} {{ ouma.last_name }}
     </h1>
 
     <h2>Informations personnelles</h2>
 
-    <p>Username : {{ x.username }}</p>
-    <p>Email : {{ x.email }}</p>
-    <p>Téléphone : {{ x.phone }}</p>
-    <p>Numéro d'inscription : {{ x.license_number }}</p>
+    <p>Username : {{ ouma.username }}</p>
+    <p>Email : {{ ouma.email }}</p>
+    <p>Téléphone : {{ ouma.phone }}</p>
+    <p>Numéro d'inscription : {{ ouma.license_number }}</p>
 
     <hr>
 
     <h2>Spécialités</h2>
 
-    {% for specialty in doctor.specialties.all %}
+    {% for specialty in ouma.specialties.all %}
 
         <p>{{ specialty.name }}</p>
 
@@ -36,7 +37,6 @@
     <h2>Rendez-vous du médecin</h2>
 
     <table border="1" cellpadding="8">
-
         <thead>
             <tr>
                 <th>Date</th>
@@ -47,42 +47,23 @@
         </thead>
 
         <tbody>
-
             {% for rdv in rdvs %}
-
                 <tr>
-
-                    <td>
-                        {{ rdv.appointment_date|date:"d/m/Y H:i" }} 
-                    </td>
-
+                    <td>{{ rdv.appointment_date|date:"d/m/Y H:i" }}</td>
                     <td>
                         {{ rdv.patient.first_name }}
                         {{ rdv.patient.last_name }}
                     </td>
-
-                    <td>
-                        {{ rdv.duration_minutes }} min
-                    </td>
-
-                    <td>
-                        {{ rdv.get_status_display }}
-                    </td>
-
+                    <td>{{ rdv.duration_minutes }} min</td>
+                    <td>{{ rdv.get_status_display }}</td>
                 </tr>
 
             {% empty %}
-
                 <tr>
-                    <td colspan="4">
-                        Aucun rendez-vous enregistré.
-                    </td>
+                    <td colspan="4">Aucun rendez-vous enregistré.</td>
                 </tr>
-
             {% endfor %}
-
         </tbody>
-
     </table>
 
     <hr>
@@ -90,7 +71,6 @@
     <h2>Patients suivis par ce médecin</h2>
 
     {% for patient in patients %}
-
         <p>
             {{ patient.first_name }}
             {{ patient.last_name }}
@@ -98,9 +78,7 @@
         </p>
 
     {% empty %}
-
         <p>Aucun patient pour ce médecin.</p>
-
     {% endfor %}
 
     <p>
